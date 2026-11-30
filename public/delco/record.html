@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delco Dash — Sound Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:radial-gradient(ellipse at 50% 30%,#1d3a22,#0e1a0f);color:#e8f0e6;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:24px}
+  .wrap{width:100%;max-width:520px}
+  h1{font-family:Bungee,cursive;color:#f5c93a;font-size:22px;text-align:center;margin-bottom:4px}
+  h1 .green{color:#39b54a}
+  .sub{text-align:center;font-size:12.5px;color:#9db8a1;margin-bottom:20px}
+  .card{background:#14231a;border:2px solid #2c4a34;border-radius:14px;padding:16px;margin-bottom:14px}
+  .section{font-family:Bungee,cursive;font-size:12px;color:#39b54a;letter-spacing:1.5px;padding:10px 4px 4px}
+  .snd{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #1d3125}
+  .snd:last-child{border-bottom:none}
+  .snd .nm{width:150px;font-weight:800;font-size:13px;color:#f5c93a}
+  .snd .nm small{display:block;font-weight:400;font-size:10px;color:#9db8a1;line-height:1.4;margin-top:2px}
+  .snd button{flex:0 0 auto;padding:8px 13px;border:2px solid #0e1a0f;border-radius:9px;font-weight:700;font-size:12px;cursor:pointer;background:#1d3125;color:#e8f0e6}
+  .snd button.rec{background:#c92a2a;color:#fff}
+  .snd button.rec.on{background:#8f1f19;animation:blink 1s infinite}
+  .snd button.play{background:#059669;color:#fff}
+  .snd button.dl{background:#f5c93a;color:#1c1410}
+  .snd button:disabled{opacity:.35;cursor:default}
+  @keyframes blink{50%{filter:brightness(.7)}}
+  .howto{font-size:12px;line-height:1.7;color:#9db8a1}
+  .howto b{color:#f5c93a}
+  .howto code{background:#0e1a0f;border:1px solid #2c4a34;border-radius:5px;padding:1px 6px;font-size:11px;color:#f5c93a}
+  a.back{display:block;text-align:center;margin-top:14px;font-size:12px;color:#9db8a1;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎙 DELCO <span class="green">SOUND STUDIO</span></h1>
+  <p class="sub">Record the sounds of the county — accent mandatory</p>
+
+  <div class="card" id="list"></div>
+
+  <div class="card howto">
+    <b>How to use:</b><br>
+    1. Tap <b>REC</b> next to a sound → make the noise → tap <b>STOP</b><br>
+    2. Tap <b>▶</b> to hear it. Not happy? Record again — overact, it lands better.<br>
+    3. Tap <b>↓ Download</b> — it saves with the right name automatically.<br>
+    4. Drop the files in <code>public/delco-dash/assets/</code> (or send them to me) — the game picks them up instantly.<br><br>
+    <b>Tips:</b><br>
+    • Keep gameplay sounds <b>under 1 second</b>, voice lines under 2<br>
+    • Record 3 takes of the death lines — variety keeps them funny<br>
+    • Small room or closet = cleaner voice. For "delco-crowd" get everyone at the table to yell at once<br>
+    • Real food sounds: bite an actual hoagie for <code>munch</code>, a pretzel rod for <code>crunch</code>, slurp real coffee<br>
+    • Missing sounds just keep the built-in synth versions — no pressure to record everything
+  </div>
+  <a class="back" href="./">← back to the game</a>
+</div>
+
+<script>
+const SECTIONS=[
+  ['🗣 VOICE LINES — the personality', [
+    ['welcome','home screen — "YO! Welcome to DELCO DASH!"'],
+    ['yo','jump — short punchy "YO!"'],
+    ['wit','golden hoagie grab — "WIT OR WIT\'OUT!"'],
+    ['jawn','big combo moment — "JAWN!"'],
+    ['wawarun','game start — "WAWA RUN!"'],
+    ['death1','crash line 1 — "OH COME ON!"'],
+    ['death2','crash line 2 — "RIGHT AT THE WAWA?!"'],
+    ['death3','crash line 3 — "YOU SERIOUS?!"'],
+    ['penndot','pothole death — "PENNDOT, EVERY TIME"'],
+    ['gull','seagull death — "A GULL?! DOWN THE PIKE?!"'],
+    ['septa-taunt','bus crash — "YOUSE GOTTA BE KIDDING ME"'],
+    ['gobirds','new high score — "GO BIRDS!"'],
+    ['delco-crowd','legend unlock — crowd yells "DELCO!"']
+  ]],
+  ['🎮 GAMEPLAY FEEDBACK', [
+    ['munch','hoagie grab — bite a real hoagie'],
+    ['crunch','pretzel grab — snap a pretzel rod'],
+    ['slurp','coffee grab — loud slurp'],
+    ['ching','coupon unlock — cash register'],
+    ['shield','pizza shield save — WHAP + "phew!"'],
+    ['smash','obstacle smash — punch a cardboard box'],
+    ['whoosh','near-miss dodge — whip a towel past the mic'],
+    ['scan','barcode redeem — grocery scanner beep']
+  ]],
+  ['🏙 AMBIENCE & PLACES', [
+    ['septa','bus approach — air brake hiss + diesel rumble'],
+    ['seagulls','seagull squawks — parking lot field recording'],
+    ['pins','bowling pins crash — Strike Zone perk'],
+    ['street','street ambience loop — quiet traffic, distant horn']
+  ]]
+];
+const EXT={'.m4a':/mp4|aac|m4a/i,'.webm':/webm/i,'.ogg':/ogg|opus/i,'.wav':/wav/i};
+const list=document.getElementById('list');
+let stream=null;
+for(const [title,sounds] of SECTIONS){
+  const sec=document.createElement('div');sec.className='section';sec.textContent=title;
+  list.appendChild(sec);
+  for(const [name,desc] of sounds){
+    const row=document.createElement('div');row.className='snd';
+    row.innerHTML=`<div class="nm">${name}<small>${desc}</small></div>
+      <button class="rec">● REC</button><button class="play" disabled>▶</button><button class="dl" disabled>↓ Download</button>`;
+    list.appendChild(row);
+    const recB=row.querySelector('.rec'),playB=row.querySelector('.play'),dlB=row.querySelector('.dl');
+    let mr=null,chunks=[],blob=null;
+    recB.onclick=async()=>{
+      if(mr&&mr.state==='recording'){mr.stop();return;}
+      try{stream=stream||await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){alert('Microphone blocked — allow mic access and retry.');return;}
+      chunks=[];mr=new MediaRecorder(stream);
+      mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      mr.onstop=()=>{
+        const mime=mr.mimeType||'';
+        const ext=Object.keys(EXT).find(x=>EXT[x].test(mime))||'.webm';
+        blob=new Blob(chunks,{type:mime||'audio/webm'});
+        playB.disabled=dlB.disabled=false;
+        dlB.onclick=()=>{
+          const a=document.createElement('a');
+          a.href=URL.createObjectURL(blob);a.download=name+ext;a.click();
+          setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+        };
+        playB.onclick=()=>new Audio(URL.createObjectURL(blob)).play();
+        recB.classList.remove('on');recB.textContent='● REC';mr=null;
+      };
+      mr.start();recB.classList.add('on');recB.textContent='■ STOP';
+    };
+  }
+}
+</script>
+</body>
+</html>
